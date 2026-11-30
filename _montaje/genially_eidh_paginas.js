@@ -294,6 +294,7 @@ window.gEidh = (() => {
     await flechas(D);
     await tituloEncabezado(D);
     log.push(await portadita(D));
+    if (window.__T) log.push('títulos ajenos: ' + (await corregirTitulo(D, window.__T)).join(', '));
     return log;
   }
   /* Flechas y hamburguesa de cada página visible hacia la anterior, la siguiente y el índice (tras ocultar o agregar páginas). */
@@ -338,5 +339,21 @@ window.gEidh = (() => {
     }
     return (await A().saveNow()).status + ` · ${Math.min(g.length, temas.length)} círculos`;
   }
-  return { aplicar, repasar, hamburguesa, encabezado, fin, tituloEncabezado, medidaTitulo, adaptarCopia, flechas, portadita };
+  /* Título de otra lección en la portadita, el índice o el «Fin» (30/11/2026): en las plantillas de U3 L2–L4, U4 L1–L3 y
+     U5 L1–L4 venía el de la lección siguiente (el documento confirma los nuestros). En las páginas visibles, todo texto con el
+     título de otra lección (T = { 'u.l': título }) pasa al de esta, con su formato. */
+  async function corregirTitulo(D, T) {
+    const otros = Object.entries(T).filter(([k]) => k !== `${D.u}.${D.l}`).map(([, t]) => t), hechos = [];
+    for (const s of (await A().getSlides()).filter((s) => !s.isHidden)) {
+      for (const x of (await items(s.id)).filter((x) => x.type === 'text')) {
+        const h = await A().getTextHtml(x.id), plano = h.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
+        const o = otros.find((t) => plano.includes(t.slice(0, 40))); if (!o) continue;
+        let nh = h.split(esc(o)).join(esc(D.leccion)).split(o).join(D.leccion);
+        if (nh === h) { await poner(x.id, plano.replace(o, D.leccion).trim()); } else A().updateTextContent(x.id, nh);
+        hechos.push(s.name); await d(100);
+      }
+    }
+    await A().saveNow(); return hechos;
+  }
+  return { aplicar, repasar, hamburguesa, encabezado, fin, tituloEncabezado, medidaTitulo, adaptarCopia, flechas, portadita, corregirTitulo };
 })();

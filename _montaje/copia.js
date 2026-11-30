@@ -8,6 +8,7 @@ window.__c = { paso: 'cargar', err: null };
     const B = 'https://omgagency.github.io/jp-cursos-diego/_montaje/';
     eval(await fetch(B + 'genially_eidh_paginas.js?' + Date.now()).then((r) => r.text()));
     const M = await fetch(B + 'montaje-eidh.json?' + Date.now()).then((r) => r.json());
+    window.__T = Object.fromEntries(Object.entries(M).map(([k, v]) => [k, v.leccion]));
     const t = document.title.match(/UNI (\d+) - LEC (\d+)/), k = t[1] + '.' + t[2];
     const O = { '2.5': '2.4', '3.5': '3.4', '3.6': '3.4', '4.4': '4.3', '5.5': '5.4', '5.6': '5.4' }[k];
     const yaNueva = (await geniallyAPI.getSlides()).some((s) => s.name.startsWith(`L${k} · `));
