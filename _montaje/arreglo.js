@@ -13,7 +13,7 @@ window.__a = { paso: 'cargar', err: null };
     __a.paso = 'titulo'; __a.titulo = await gEidh.corregirTitulo(D, T);
     __a.paso = 'portadita'; __a.portadita = await gEidh.portadita(D);
     __a.paso = 'publicar'; await d(1500);
-    const b = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Publicar'); if (b) b.click();
+    const b = [...document.querySelectorAll('button,[role=button]')].find((b) => /^Publicar/.test(b.textContent.trim() || b.getAttribute('aria-label') || '')); if (b) b.click();
     await d(20000); __a.publicado = !!b; __a.paso = 'listo ' + t[0];
   } catch (e) { __a.err = __a.paso + ': ' + e.message; }
 })();
