@@ -356,5 +356,18 @@ window.gEidh = (() => {
     }
     await A().saveNow(); return hechos;
   }
-  return { aplicar, repasar, hamburguesa, encabezado, fin, tituloEncabezado, medidaTitulo, adaptarCopia, flechas, portadita, corregirTitulo };
+  /* Nombre del curso en el encabezado del índice (Diego, 30/11/2026: «de la unidad 2 en adelante… en el índice se borra el nombre
+     del curso en el header»): si falta, se copia el de una página P de la lección (24, 12, 250 × 52,5). */
+  async function nombreIndice(D) {
+    const P = `L${D.u}.${D.l}`, sl = await A().getSlides(), ix = sl.find((s) => s.name === `${P} · Índice`), p = sl.find((s) => s.name === `${P} · P03`) || sl.find((s) => s.name === `${P} · P01`);
+    const es = async (sid) => { for (const x of (await items(sid)).filter((x) => x.type === 'text' && x.rect.y < 30 && x.rect.x < 60)) if (/Estándares\s*interamericanos/.test(await texto(x.id))) return x; return null; };
+    if (await es(ix.id)) return 'ya estaba';
+    const o = await es(p.id); if (!o) return 'sin modelo';
+    A().selectSlide(p.id); await d(400); A().copyItems([o.id]); await d(300); A().selectSlide(ix.id); await d(500); A().pasteItems(); await d(900);
+    const n = await es(ix.id); if (!n) return 'no se pegó';
+    A().updateItemPosition(n.id, { x: 24, y: 12 }); A().updateItemSize(n.id, { width: 250, height: 52.5 }); await d(100);
+    const it = S().findSlideById(ix.id).unorderedItems.find((i) => i.data && i.data.Id === n.id); if (it && it.data.hasAnimations && it.data.clearEffects) it.data.clearEffects();
+    return (await A().saveNow()).status + ' · copiado';
+  }
+  return { aplicar, repasar, hamburguesa, encabezado, fin, tituloEncabezado, medidaTitulo, adaptarCopia, flechas, portadita, corregirTitulo, nombreIndice };
 })();
