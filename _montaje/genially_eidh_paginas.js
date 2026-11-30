@@ -296,6 +296,7 @@ window.gEidh = (() => {
     await repasar(D); await hamburguesa(D); await encabezado(D);   // el «Fin» de la copia ya trae encabezado y pie
     await flechas(D);
     await tituloEncabezado(D);
+    log.push(await portadita(D));
     return log;
   }
   /* Flechas y hamburguesa de cada página visible hacia la anterior, la siguiente y el índice (tras ocultar o agregar páginas). */
@@ -312,5 +313,35 @@ window.gEidh = (() => {
     }
     return (await A().saveNow()).status;
   }
-  return { aplicar, repasar, hamburguesa, encabezado, fin, tituloEncabezado, medidaTitulo, adaptarCopia, flechas };
+  /* Portadita (30/11/2026): los círculos de «En esta lección» (grupos de 40 × 40 en y ≈ 521) llevaban a las páginas viejas «E…»,
+     ocultas desde el montaje sin fraccionamiento, y en el SCORM no iban a ningún lado. Queda un círculo por tema del índice (sin
+     inicio ni cierre), con el número del documento, destino a su página nueva y su título en el texto emergente. El título de la
+     lección (40 px en la plantilla) baja si no cabe en su recuadro (518 × 170). */
+  async function portadita(D) {
+    const P = `L${D.u}.${D.l}`, sl = await A().getSlides(), por = sl.find((s) => s.name === `${P} · Portadita`);
+    const pag = Object.fromEntries(sl.filter((s) => new RegExp(`^${P.replace('.', '\\.')} · P\\d+$`).test(s.name)).map((s) => [+s.name.slice(-2), s.id]));
+    const temas = D.indice.slice(1).filter(([, e]) => e != null);
+    const leer = async () => { const g = [], it = await items(por.id); let buf = [];
+      for (const x of it) { if (x.type === 'group') { if (Math.round(x.rect.width) === 40 && x.rect.y > 500 && x.rect.y < 560) g.push(Object.assign(x, { hijos: buf })); buf = []; } else if (x.rect.width <= 40 && x.rect.height <= 40) buf.push(x); else buf = []; }
+      return g.sort((a, b) => a.rect.x - b.rect.x); };
+    let g = await leer();
+    if (!g.length) return 'sin círculos';
+    while (g.length < temas.length) { const u = g[g.length - 1]; A().selectSlide(por.id); await d(300); A().copyItems([u.id]); await d(200); A().pasteItems(); await d(800);
+      const n = (await leer()).find((x) => !g.some((y) => y.id === x.id)); if (!n) break; A().updateItemPosition(n.id, { x: u.rect.x + 54, y: u.rect.y }); await d(200); g = await leer(); }
+    for (let k = 0; k < g.length; k++) {
+      if (k >= temas.length) { A().deleteItems([g[k].id]); await d(300); continue; }
+      const [tit, e] = temas[k], num = (tit.match(/^(\d+)\./) || [, String(k + 1)])[1];
+      for (const t of g[k].hijos.filter((x) => x.type === 'text')) await poner(t.id, num);
+      try { A().deleteItemInteractivity(g[k].id, 'goToSlide'); } catch (z) { /* sin destino */ }
+      if (pag[e]) A().setGoToSlideInteractivity({ itemId: g[k].id, target: { slideId: pag[e] } });
+      try { A().deleteItemInteractivity(g[k].id, 'htmlTooltip'); } catch (z) { /* sin texto */ }
+      A().setTooltipInteractivity(g[k].id, `<head></head><body><p><strong>${esc(tit)}</strong></p></body>`, { padding: '14px', backgroundColor: '#FFFFFF', defaultTextColor: '#07415C' }); await d(120);
+    }
+    for (const x of (await items(por.id)).filter((x) => x.type === 'text' && x.rect.y > 150 && x.rect.y < 260 && x.rect.width > 400)) {
+      const f = Math.min(40, Math.floor(Math.sqrt((170 * 518) / (0.6 * 1.05 * D.leccion.length))));
+      if (f < 40) { A().updateTextFontSize(x.id, f); await d(80); }
+    }
+    return (await A().saveNow()).status + ` · ${Math.min(g.length, temas.length)} círculos`;
+  }
+  return { aplicar, repasar, hamburguesa, encabezado, fin, tituloEncabezado, medidaTitulo, adaptarCopia, flechas, portadita };
 })();
