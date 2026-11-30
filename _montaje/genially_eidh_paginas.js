@@ -293,7 +293,7 @@ window.gEidh = (() => {
     if (w && w.data.script) { const c = JSON.parse(JSON.stringify(w.data.script.config)); for (const m of c.menuItems || []) { if (m.menuItemName === `Lección ${O.l}`) m.menuItemName = `Lección ${D.l}`; if (m.altText) m.altText = m.altText.replace(`Lección ${O.l}`, `Lección ${D.l}`); } A().setWidgetConfig(w.data.Id, c); await d(300); }
     await A().saveNow();
     log.push(...(await aplicar(D, {})));
-    await repasar(D); await hamburguesa(D); await encabezado(D); await fin(D);
+    await repasar(D); await hamburguesa(D); await encabezado(D);   // el «Fin» de la copia ya trae encabezado y pie
     await flechas(D);
     await tituloEncabezado(D);
     return log;
