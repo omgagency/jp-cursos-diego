@@ -319,11 +319,11 @@ window.gEidh = (() => {
     const P = `L${D.u}.${D.l}`, sl = await A().getSlides(), por = sl.find((s) => s.name === `${P} · Portadita`);
     const pag = Object.fromEntries(sl.filter((s) => new RegExp(`^${P.replace('.', '\\.')} · P\\d+$`).test(s.name)).map((s) => [+s.name.slice(-2), s.id]));
     const temas = D.indice.slice(1).filter(([, e]) => e != null);
-    const leer = async () => conHijos(por.id, await items(por.id)).filter((x) => x.type === 'group' && Math.round(x.rect.width) === 40 && x.rect.y > 500 && x.rect.y < 560).sort((a, b) => a.rect.x - b.rect.x);
+    const leer = async () => conHijos(por.id, await items(por.id)).filter((x) => x.type === 'group' && x.rect.width >= 30 && x.rect.width <= 46 && Math.abs(x.rect.width - x.rect.height) < 2 && x.rect.y > 500 && x.rect.y < 560).sort((a, b) => a.rect.x - b.rect.x);
     let g = await leer();
     if (!g.length) return 'sin círculos';
     while (g.length < temas.length) { const u = g[g.length - 1]; A().selectSlide(por.id); await d(300); A().copyItems([u.id]); await d(200); A().pasteItems(); await d(800);
-      const n = (await leer()).find((x) => !g.some((y) => y.id === x.id)); if (!n) break; A().updateItemPosition(n.id, { x: u.rect.x + 54, y: u.rect.y }); await d(200); g = await leer(); }
+      const n = (await leer()).find((x) => !g.some((y) => y.id === x.id)); if (!n) break; A().updateItemPosition(n.id, { x: u.rect.x + (g.length > 1 ? g[1].rect.x - g[0].rect.x : 54), y: u.rect.y }); await d(200); g = await leer(); }
     for (let k = 0; k < g.length; k++) {
       if (k >= temas.length) { A().deleteItems([g[k].id]); await d(300); continue; }
       const [tit, e] = temas[k], num = (tit.match(/^(\d+)\./) || [, String(k + 1)])[1];
