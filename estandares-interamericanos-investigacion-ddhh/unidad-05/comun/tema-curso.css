@@ -510,3 +510,8 @@ img[src*="/daniela/"]{filter:none}
 .act-izq .act-opciones{gap:4px}.act-izq .act-opcion{padding-block:3px}
 @container fig (max-width:330px){.fig-conv-lados{grid-template-columns:1fr;gap:8px}.fig-conv-flechas{display:none}.fig-flecha-angosta{display:block}.fig-rect{min-height:0;padding:10px}.fig-circulo{width:148px;font-size:14.5px}.fig-paso{font-size:12.8px;padding:6px 10px}}
 /* == fin de figuras dibujadas == */
+/* Pantalla completa siempre al lado de «Clic para texto animado» (Diego, 30/11/2026), también dentro del SCORM: el botón de la
+   escena pone en pantalla completa la lección entera (window.ovaLeccion) y genially_scorm.py oculta el del pie en esas páginas. */
+.ova.pc-leccion .pantalla-completa{display:inline-flex}
+.ova.embebido.pc-leccion .escritura-btn{left:158px}
+@container ova (max-width:520px){.ova.embebido.pc-leccion .escritura-btn{left:62px}}
