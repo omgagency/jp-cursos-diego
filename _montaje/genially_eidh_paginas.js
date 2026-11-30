@@ -29,6 +29,10 @@ window.gEidh = (() => {
     A().updateTextContent(id, sinResto); await d(120);
   };
   const items = async (sid) => (await A().getItems({ slideIds: [sid] })).items;
+  // Elementos de cada grupo, leídos de groupsMap (getItems no dice a qué grupo pertenece cada elemento; 30/11/2026).
+  const conHijos = (sid, it) => { const gm = S().findSlideById(sid).groupsMap, m = gm && (gm.get ? gm : new Map(Object.entries(gm)));
+    for (const x of it) if (x.type === 'group' && m && m.get(x.id)) { const h = m.get(x.id).groupedItemsMap, ids = new Set(h && (h.keys ? [...h.keys()] : Object.keys(h))); x.hijos = it.filter((y) => ids.has(y.id)); }
+    return it; };
   const iframe = (url) => `<iframe src="${url}" width="1152" height="466" style="border:0" allowfullscreen allow="fullscreen"></iframe>`;
 
   async function aplicar(D, o = {}) {
@@ -85,19 +89,12 @@ window.gEidh = (() => {
       }
       // getItems no dice a qué grupo pertenece cada elemento: los hijos de una tarjeta vienen justo antes de su grupo, con medidas
       // relativas a él (x < 600, y < 70).
-      const grupos = []; let buf = [];
-      for (const x of it) {
-        if (x.type === 'group') { if (x.rect.width > 500 && x.rect.height < 100) grupos.push(Object.assign(x, { hijos: buf })); buf = []; }
-        else if (x.rect.x < 600 && x.rect.y < 70 && x.rect.width <= 570) buf.push(x); else buf = [];
-      }
+      const tarjetas = async () => conHijos(ix1.id, await items(ix1.id)).filter((x) => x.type === 'group' && x.rect.width > 500 && x.rect.height < 100);
+      const grupos = await tarjetas();
       // Faltan tarjetas (lección duplicada de otra con menos temas): se copia la última y se vuelve a leer el índice.
       if (grupos.length && grupos.length < D.indice.length) {
         for (let f = grupos.length; f < D.indice.length; f++) { A().selectSlide(ix1.id); await d(300); A().copyItems([grupos[grupos.length - 1].id]); await d(200); A().pasteItems(); await d(700); }
-        grupos.length = 0; buf = [];
-        for (const x of await items(ix1.id)) {
-          if (x.type === 'group') { if (x.rect.width > 500 && x.rect.height < 100) grupos.push(Object.assign(x, { hijos: buf })); buf = []; }
-          else if (x.rect.x < 600 && x.rect.y < 70 && x.rect.width <= 570) buf.push(x); else buf = [];
-        }
+        grupos.length = 0; grupos.push(...(await tarjetas()));
       }
       grupos.sort((a, b) => a.rect.x - b.rect.x || a.rect.y - b.rect.y);
       const n = D.indice.length, filas = Math.ceil(n / 2), top = 156, alto = 610 - top, sep = 10;
@@ -321,9 +318,7 @@ window.gEidh = (() => {
     const P = `L${D.u}.${D.l}`, sl = await A().getSlides(), por = sl.find((s) => s.name === `${P} · Portadita`);
     const pag = Object.fromEntries(sl.filter((s) => new RegExp(`^${P.replace('.', '\\.')} · P\\d+$`).test(s.name)).map((s) => [+s.name.slice(-2), s.id]));
     const temas = D.indice.slice(1).filter(([, e]) => e != null);
-    const leer = async () => { const g = [], it = await items(por.id); let buf = [];
-      for (const x of it) { if (x.type === 'group') { if (Math.round(x.rect.width) === 40 && x.rect.y > 500 && x.rect.y < 560) g.push(Object.assign(x, { hijos: buf })); buf = []; } else if (x.rect.width <= 40 && x.rect.height <= 40) buf.push(x); else buf = []; }
-      return g.sort((a, b) => a.rect.x - b.rect.x); };
+    const leer = async () => conHijos(por.id, await items(por.id)).filter((x) => x.type === 'group' && Math.round(x.rect.width) === 40 && x.rect.y > 500 && x.rect.y < 560).sort((a, b) => a.rect.x - b.rect.x);
     let g = await leer();
     if (!g.length) return 'sin círculos';
     while (g.length < temas.length) { const u = g[g.length - 1]; A().selectSlide(por.id); await d(300); A().copyItems([u.id]); await d(200); A().pasteItems(); await d(800);
