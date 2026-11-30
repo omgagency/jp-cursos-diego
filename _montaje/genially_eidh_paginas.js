@@ -240,5 +240,25 @@ window.gEidh = (() => {
     for (const x of (await items(f.id)).filter((x) => x.type === 'text')) { const h = await A().getTextHtml(x.id); if (/Unidad \d+ · Lección/.test(h) && !/255, 255, 255/.test(h)) A().updateTextContent(x.id, H(`Unidad ${D.u} · Lección ${D.l}`)); }
     return (await A().saveNow()).status;
   }
-  return { aplicar, repasar, hamburguesa, encabezado, fin };
+  /* Título de la lección en el encabezado (Diego, 30/11/2026: «cuando es muy largo algunos se van hasta 6 líneas»): la caja es de
+     460 px de ancho (507 → 967, antes de las flechas) y la franja mide 72 px. La letra baja con el largo del título para caber en
+     cuatro líneas como mucho (de 14 px a 10,5 px) y la caja queda centrada en la franja (y = 36). */
+  function medidaTitulo(t) {
+    let mejor = { s: 10.5, h: 56 };
+    for (let L = 2; L <= 4; L++) {
+      const s = Math.min(14, Math.floor((460 * L) / (0.6 * t.length) * 2) / 2), h = Math.ceil(L * s * 1.25);
+      if (h <= 60 && s >= 10.5 && s > (mejor.ok ? mejor.s : 0)) mejor = { s, h, ok: true };
+    }
+    return mejor;
+  }
+  async function tituloEncabezado(D) {
+    const m = medidaTitulo(D.leccion), y = Math.round((36 - m.h / 2) * 10) / 10;
+    for (const s of (await A().getSlides()).filter((s) => !s.isHidden)) {
+      for (const x of (await items(s.id)).filter((i) => i.type === 'text' && i.rect.y < 30 && i.rect.x > 500 && i.rect.x < 520)) {
+        A().updateTextFontSize(x.id, m.s); A().updateItemSize(x.id, { width: 460, height: m.h }); A().updateItemPosition(x.id, { x: 507.3, y }); await d(60);
+      }
+    }
+    return { letra: m.s, alto: m.h, estado: (await A().saveNow()).status };
+  }
+  return { aplicar, repasar, hamburguesa, encabezado, fin, tituloEncabezado, medidaTitulo };
 })();
