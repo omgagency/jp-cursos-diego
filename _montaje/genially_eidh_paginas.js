@@ -36,8 +36,8 @@ window.gEidh = (() => {
     const sl = await A().getSlides();
     const molde = sl.find((s) => s.name === 'Molde escena (EI)'), fin = sl.find((s) => s.name === `${P} · Fin`);
     const viejas = sl.filter((s) => new RegExp(`^${P.replace('.', '\\.')} · E\\d+$`).test(s.name) && !s.isHidden);
-    const ix1 = sl.find((s) => s.name === `${P} · Índice (1 de 2)` || s.name === `${P} · Índice`);
-    const ix2 = sl.find((s) => s.name === `${P} · Índice (2 de 2)`);
+    const ix1 = sl.find((s) => /^ · Índice( \(1 de \d+\))?$/.test(s.name.slice(P.length)) && s.name.startsWith(P));
+    const ixs = sl.filter((s) => s.name.startsWith(P) && /^ · Índice \(([2-9]) de \d+\)$/.test(s.name.slice(P.length)) && !s.isHidden);
     if (!molde || !fin || !ix1) throw new Error('faltan el molde, el «Fin» o el índice');
     const url = (e) => `${D.base}unidad-0${D.u}/leccion-0${D.l}/index.html?escena=${e}`;
     const nuevas = {};
@@ -72,9 +72,9 @@ window.gEidh = (() => {
     if (!sim) for (const s of viejas) S().findSlideById(s.id).data.setHidden(true);
     // 3. Índice
     plan.push(`índice: ${D.indice.length} tarjetas (${D.indice.map(([t, e]) => (e == null ? '■' : (t.match(/^(\d+)\./) || ['', e === 1 ? '▶' : '·'])[1]) + ' ' + t.replace(/^\d+\.\s+/, '').slice(0, 30)).join(' | ')})`);
-    if (ix2) plan.push(`ocultar «${ix2.name}»`);
+    if (ixs.length) plan.push(`ocultar ${ixs.map((x) => '«' + x.name + '»').join(', ')}`);
     if (!sim) {
-      if (ix2) S().findSlideById(ix2.id).data.setHidden(true);
+      for (const x of ixs) S().findSlideById(x.id).data.setHidden(true);
       A().setSlideName(ix1.id, `${P} · Índice`);
       const it = await items(ix1.id);
       for (const x of it.filter((x) => x.type === 'text' && !(x.parent && x.parent.groupId))) {
