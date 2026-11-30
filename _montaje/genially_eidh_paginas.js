@@ -369,5 +369,20 @@ window.gEidh = (() => {
     const it = S().findSlideById(ix.id).unorderedItems.find((i) => i.data && i.data.Id === n.id); if (it && it.data.hasAnimations && it.data.clearEffects) it.data.clearEffects();
     return (await A().saveNow()).status + ' · copiado';
   }
-  return { aplicar, repasar, hamburguesa, encabezado, fin, tituloEncabezado, medidaTitulo, adaptarCopia, flechas, portadita, corregirTitulo, nombreIndice };
+  /* Índice sin «Inicio de la lección» ni «Cierre de la lección» (Diego, 30/11/2026: «De todos los índices de las lecciones debemos
+     quitar el botón inicio de la lección y cierre de la lección»): se borran esas dos tarjetas y las demás, que conservan su texto y
+     su destino, se reparten de nuevo en las dos columnas (mismo orden: columna izquierda de arriba abajo y luego la derecha). */
+  async function indiceSinExtremos(D) {
+    const P = `L${D.u}.${D.l}`, ix = (await A().getSlides()).find((s) => s.name === `${P} · Índice`);
+    const tarjetas = async () => conHijos(ix.id, await items(ix.id)).filter((x) => x.type === 'group' && x.rect.width > 500 && x.rect.height < 100);
+    const nombre = async (g) => { for (const t of (g.hijos || []).filter((x) => x.type === 'text' && x.rect.width >= 60)) return await texto(t.id); return ''; };
+    let quitadas = 0;
+    for (const g of await tarjetas()) if (/^(Inicio|Cierre) de la lecci[oó]n$/.test(await nombre(g))) { A().deleteItems([g.id]); quitadas++; await d(400); }
+    const gs = (await tarjetas()).sort((a, b) => a.rect.x - b.rect.x || a.rect.y - b.rect.y);
+    const n = gs.length, filas = Math.ceil(n / 2), top = 156, alto = 610 - top, sep = 10;
+    const h = Math.min(110, Math.floor((alto - sep * (filas - 1)) / filas));
+    for (let k = 0; k < n; k++) { const col = k < filas ? 0 : 1, fila = col ? k - filas : k; A().updateItemPosition(gs[k].id, { x: col ? 606 : 24, y: top + fila * (h + sep) }); await d(60); }
+    return { quitadas, quedan: n, estado: (await A().saveNow()).status };
+  }
+  return { aplicar, repasar, hamburguesa, encabezado, fin, tituloEncabezado, medidaTitulo, adaptarCopia, flechas, portadita, corregirTitulo, nombreIndice, indiceSinExtremos };
 })();
