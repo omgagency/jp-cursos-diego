@@ -260,5 +260,47 @@ window.gEidh = (() => {
     }
     return { letra: m.s, alto: m.h, estado: (await A().saveNow()).status };
   }
-  return { aplicar, repasar, hamburguesa, encabezado, fin, tituloEncabezado, medidaTitulo };
+  /* Lección nueva duplicada de otra ya montada (Juan, 30/11/2026: U2 L5 de U2 L4, U3 L5–L6 de U3 L4, U4 L4 de U4 L3, U5 L5–L6
+     de U5 L4). La copia trae las páginas «LO · …» de la lección de origen: se renombran a «LN.K · …», los textos con el título y
+     la etiqueta de la lección de origen pasan a los de la nueva (conservando el formato), las páginas P que sobran se ocultan
+     (no se borran) y luego aplicar() reutiliza las P que quedan (título e iframe nuevos) y rehace el índice. Al final, flechas
+     y hamburguesa vuelven a apuntar a las páginas visibles. O = { u, l, leccion } de la lección de origen. */
+  async function adaptarCopia(D, O) {
+    const PO = `L${O.u}.${O.l}`, P = `L${D.u}.${D.l}`, log = [];
+    let sl = await A().getSlides();
+    for (const s of sl.filter((s) => s.name.startsWith(PO + ' · '))) A().setSlideName(s.id, P + s.name.slice(PO.length));
+    await d(500); sl = await A().getSlides();
+    const n = D.paginas.length;
+    for (const s of sl.filter((s) => new RegExp(`^${P.replace('.', '\\.')} · P(\\d+)$`).test(s.name) && +s.name.slice(-2) > n && !s.isHidden)) { S().findSlideById(s.id).data.setHidden(true); log.push('oculta ' + s.name); }
+    const rep = (h) => h.split(esc(O.leccion)).join(esc(D.leccion)).split(O.leccion).join(D.leccion)
+      .replace(new RegExp(`Unidad ${O.u} · Lección ${O.l}(?!\\d)`, 'g'), `Unidad ${D.u} · Lección ${D.l}`).replace(new RegExp(`Lección ${O.l}(?![\\d.])`, 'g'), `Lección ${D.l}`);
+    for (const s of sl.filter((s) => !s.isHidden || s.name.startsWith('Molde'))) {
+      for (const x of (await items(s.id)).filter((x) => x.type === 'text')) {
+        const h = await A().getTextHtml(x.id), nh = rep(h);
+        if (nh !== h) { A().updateTextContent(x.id, nh); await d(80); }
+      }
+    }
+    const w = [...S().transversalItemsOfAllSlides][0];
+    if (w && w.data.script) { const c = JSON.parse(JSON.stringify(w.data.script.config)); for (const m of c.menuItems || []) { if (m.menuItemName === `Lección ${O.l}`) m.menuItemName = `Lección ${D.l}`; if (m.altText) m.altText = m.altText.replace(`Lección ${O.l}`, `Lección ${D.l}`); } A().setWidgetConfig(w.data.Id, c); await d(300); }
+    await A().saveNow();
+    log.push(...(await aplicar(D, {})));
+    await flechas(D);
+    await tituloEncabezado(D);
+    return log;
+  }
+  /* Flechas y hamburguesa de cada página visible hacia la anterior, la siguiente y el índice (tras ocultar o agregar páginas). */
+  async function flechas(D) {
+    const vis = (await A().getSlides()).filter((s) => !s.isHidden), ix = vis.find((s) => s.name === `L${D.u}.${D.l} · Índice`);
+    for (let k = 0; k < vis.length; k++) {
+      for (const x of (await items(vis[k].id)).filter((i) => i.type === 'svg' && i.rect.y < 30)) {
+        const xx = Math.round(x.rect.x), dest = xx === 980 ? vis[k - 1] : xx === 1036 ? vis[k + 1] : (xx === 1111 || (xx >= 1100 && x.rect.width < 70)) ? ix : null;
+        if (!dest) continue;
+        try { A().deleteItemInteractivity(x.id, 'goToSlide'); } catch (z) { /* sin destino */ }
+        A().setGoToSlideInteractivity({ itemId: x.id, target: { slideId: dest.id } }); await d(60);
+      }
+      if (k === vis.length - 1) for (const x of (await items(vis[k].id)).filter((i) => i.type === 'svg' && Math.round(i.rect.x) === 1036 && i.rect.y < 30)) A().deleteItems([x.id]);
+    }
+    return (await A().saveNow()).status;
+  }
+  return { aplicar, repasar, hamburguesa, encabezado, fin, tituloEncabezado, medidaTitulo, adaptarCopia, flechas };
 })();
