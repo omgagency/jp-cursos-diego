@@ -513,5 +513,5 @@ img[src*="/daniela/"]{filter:none}
 /* Pantalla completa siempre al lado de «Clic para texto animado» (Diego, 30/11/2026), también dentro del SCORM: el botón de la
    escena pone en pantalla completa la lección entera (window.ovaLeccion) y genially_scorm.py oculta el del pie en esas páginas. */
 .ova.pc-leccion .pantalla-completa{display:inline-flex}
-.ova.embebido.pc-leccion .escritura-btn{left:158px}
+.ova.embebido.pc-leccion .escritura-btn{left:164px}
 @container ova (max-width:520px){.ova.embebido.pc-leccion .escritura-btn{left:62px}}
