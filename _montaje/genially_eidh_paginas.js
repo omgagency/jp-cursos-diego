@@ -90,6 +90,15 @@ window.gEidh = (() => {
         if (x.type === 'group') { if (x.rect.width > 500 && x.rect.height < 100) grupos.push(Object.assign(x, { hijos: buf })); buf = []; }
         else if (x.rect.x < 600 && x.rect.y < 70 && x.rect.width <= 570) buf.push(x); else buf = [];
       }
+      // Faltan tarjetas (lección duplicada de otra con menos temas): se copia la última y se vuelve a leer el índice.
+      if (grupos.length && grupos.length < D.indice.length) {
+        for (let f = grupos.length; f < D.indice.length; f++) { A().selectSlide(ix1.id); await d(300); A().copyItems([grupos[grupos.length - 1].id]); await d(200); A().pasteItems(); await d(700); }
+        grupos.length = 0; buf = [];
+        for (const x of await items(ix1.id)) {
+          if (x.type === 'group') { if (x.rect.width > 500 && x.rect.height < 100) grupos.push(Object.assign(x, { hijos: buf })); buf = []; }
+          else if (x.rect.x < 600 && x.rect.y < 70 && x.rect.width <= 570) buf.push(x); else buf = [];
+        }
+      }
       grupos.sort((a, b) => a.rect.x - b.rect.x || a.rect.y - b.rect.y);
       const n = D.indice.length, filas = Math.ceil(n / 2), top = 156, alto = 610 - top, sep = 10;
       const h = Math.min(110, Math.floor((alto - sep * (filas - 1)) / filas)), w = 570;
@@ -284,6 +293,7 @@ window.gEidh = (() => {
     if (w && w.data.script) { const c = JSON.parse(JSON.stringify(w.data.script.config)); for (const m of c.menuItems || []) { if (m.menuItemName === `Lección ${O.l}`) m.menuItemName = `Lección ${D.l}`; if (m.altText) m.altText = m.altText.replace(`Lección ${O.l}`, `Lección ${D.l}`); } A().setWidgetConfig(w.data.Id, c); await d(300); }
     await A().saveNow();
     log.push(...(await aplicar(D, {})));
+    await repasar(D); await hamburguesa(D); await encabezado(D); await fin(D);
     await flechas(D);
     await tituloEncabezado(D);
     return log;
