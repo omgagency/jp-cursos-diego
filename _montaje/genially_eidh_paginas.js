@@ -334,8 +334,9 @@ window.gEidh = (() => {
       A().setTooltipInteractivity(g[k].id, `<head></head><body><p><strong>${esc(tit)}</strong></p></body>`, { padding: '14px', backgroundColor: '#FFFFFF', defaultTextColor: '#07415C' }); await d(120);
     }
     for (const x of (await items(por.id)).filter((x) => x.type === 'text' && x.rect.y > 150 && x.rect.y < 260 && x.rect.width > 400)) {
-      const f = Math.min(40, Math.floor(Math.sqrt((170 * 518) / (0.6 * 1.05 * D.leccion.length))));
-      if (f < 40) { A().updateTextFontSize(x.id, f); await d(80); }
+      // Montserrat ExtraBold ocupa ~0,7 em por carácter y el alto útil antes del nombre de la unidad es ~150 px (medido en U3 L5).
+      const f = Math.min(40, Math.floor(Math.sqrt((150 * 518) / (0.7 * 1.1 * D.leccion.length))));
+      if (D.leccion.length > 90 && f < 40) { A().updateTextFontSize(x.id, f); await d(80); }
     }
     return (await A().saveNow()).status + ` · ${Math.min(g.length, temas.length)} círculos`;
   }
